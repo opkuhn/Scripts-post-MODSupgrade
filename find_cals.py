@@ -22,23 +22,28 @@ import glob
 parser = argparse.ArgumentParser(description='Find MODS Calibrations')
 parser.add_argument('daysback', type=int, help = 'Go back <daysback> days')         
 parser.add_argument('instr', type=str, help = 'mods1b, mods1r, mods2b or mods2r')
-parser.add_argument('caltype', type=str, help = 'biasNK (N=3,4,8),slitless,imflatF (F=u,g,r,i,z) or slit# (slit0.6, slit2.4)')
+parser.add_argument('caltype', type=str, help = 'biasNK (N=3,4,8), slitless, imflatF (F=u,g,r,i,z), slit# (e.g. slit0.6, slit2.4), arcs')
 # optional, default to "dual"
-parser.add_argument('mode', nargs="?", type=str, default="dual", help = 'mode: dual, red or blue')
+parser.add_argument('archive', type=str, help = 'archive path')         
+parser.add_argument('-m', '--mode', type=str, default="dual", help = 'mode: dual, red or blue')
 # optional, default to 1 x 1 unbinned
-parser.add_argument('binx', nargs="?", type=int, default=1, help = 'ccdxbin')
-parser.add_argument('biny', nargs="?", type=int, default=1, help = 'ccdybin')
+parser.add_argument('--binx', type=int, default=1, help = 'ccdxbin')
+parser.add_argument('--biny', type=int, default=1, help = 'ccdybin')
+parser.add_argument('-e', '--enddate', type=str, default=datetime.strftime(datetime.now(),"%Y-%m-%d %H:%M:%S"), help = 'enddate')
                         
 args = parser.parse_args()
 
 
+enddate = args.enddate
 daysback = args.daysback
+pth = args.archive
 mode = args.mode  
 instr = args.instr
 caltype = args.caltype
 
 binx = args.binx
 biny = args.biny
+
 
 if caltype.startswith("imflat"):
      filter = str.lower(caltype[caltype.find('imflat')+len('imflat')])
@@ -47,19 +52,22 @@ if caltype.startswith("bias"):
      roi = int(str.lower(caltype).strip("biask")) # will be 8, 3, 4
 
 #pth = "/Volumes/repository/"
-pth = "/lbt/data/repository/"
+#pth = "/Volumes/repository/"
+
+if enddate:
+     today = datetime.strptime(enddate,"%Y-%m-%d %H:%M:%S")
 
 utdate=[]
-today = datetime.now()
-b = np.arange(daysback)
-for i in range(len(b)):
-     back = int(b[i])
+#b = range(daysback+1)
+#for i in range(len(b)):
+for back in range(daysback+1):
+     #back = int(b[i])
      dtback = (today-timedelta(days = back))
      utdate.append(datetime.strftime(dtback,"%Y%m%d"))
 
-print("Searching for %s %s %s calibrations from %s to now" % (instr, mode, caltype, datetime.strftime(dtback,"%Y%m%d")))
+print("Searching for %s %s %s calibrations from %s to %s" % (instr, mode, caltype, datetime.strftime(dtback,"%Y%m%d"),datetime.strftime(today,"%Y%m%d")))
 
-naxis = {8:4178,3:1576,4:2048}
+naxis = {8:4178,3:1576,4:2080}
 
 for j in range(len(utdate)):
      calist = []
@@ -84,8 +92,13 @@ for j in range(len(utdate)):
          fullfile = pth + utdate[j] + "/" + filename
 
          if caltype.startswith("bias"):
-            if str.lower(instrume) == instr and str.upper(imagetyp) == "BIAS" and naxis1*ccdxbin == naxis[roi] and ccdxbin == binx and ccdybin == biny:
-               print("%s %s %s %s %s %s" % (filename,imagetyp,maskname,maskpos,gratname,filtname))
+            if str.lower(instrume) == instr and str.upper(imagetyp) == "BIAS" and naxis1 == naxis[roi] and ccdxbin == binx and ccdybin == biny:
+               print("%s %s %s %s %s %s %d %d %d" % (filename,imagetyp,maskname,maskpos,gratname,filtname,ccdxbin,ccdybin,naxis[roi]))
+               calist.append(fullfile)
+
+         if caltype == "arcs" and ccdxbin == binx and ccdybin == biny:
+            if str.lower(instrume) == instr and str.lower(dichname) == mode and maskname == "LS5x60x0.6" and gratname.startswith("G") and str.upper(imagetyp) == "COMP":
+               print("%s %s %s %s %s" % (filename,maskname,maskpos,gratname,filtname))
                calist.append(fullfile)
 
          if caltype == "slitless" and ccdxbin == binx and ccdybin == biny:
@@ -111,9 +124,10 @@ for j in range(len(utdate)):
 
      if len(calist) > 0:
          if caltype.startswith("imflat"):
-            outfile = caltype[:len('imflat')] + "_" + utdate[j] + "_" + instr + "_" + mode + "_" + filter + "_" + str(binx) + "x" + str(biny) + ".list"
+            outfile = caltype[:len('imflat')] + "_" + instr + "_" + mode + "_" + filter + "_" + str(binx) + "x" + str(biny) + "_" + utdate[j] + ".list"
          elif caltype.startswith("bias"):
-            outfile = caltype + "_" + utdate[j] + "_" + instr + "_" + str(binx) + "x" + str(biny) + ".list"
+            outfile = caltype + "_" + instr + "_" + str(binx) + "x" + str(biny) + "_" + utdate[j] + ".list"
          else: 
-            outfile = caltype + "_" + utdate[j] + "_" + instr + "_" + mode + "_" + str(binx) + "x" + str(biny) + ".list"
+            outfile = caltype + "_" + instr + "_" + mode + "_" + str(binx) + "x" + str(biny) + "_" + utdate[j] + ".list"
+
          np.savetxt(outfile,calist,fmt="%s")
