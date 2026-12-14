@@ -480,7 +480,7 @@ args = parser.parse_args()
 #for bad pixel 
 
 
-caldir = "/Users/olga/Dropbox/MODS/Archon25/CalStats/"
+caldir = "/Users/olga/Dropbox/MODS/Archon25/CalStats/Slitless/"
 #flatlist = "slitless_mods1b_dual_1x1_20261128.list"
 
 avgSize = 5       # Default size of the averaging region for bad columns
