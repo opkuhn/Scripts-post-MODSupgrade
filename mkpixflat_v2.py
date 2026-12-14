@@ -17,6 +17,7 @@ from astropy.stats import sigma_clipped_stats
 from datetime import datetime
 import ccdproc
 import os
+import argparse
 
 #get_ipython().run_line_magic('matplotlib', 'widget')
 
@@ -467,15 +468,25 @@ def fixpix(data,naxis1,naxis2,instID):
 # In[28]:
 
 
+# --- main program ---
+
+parser = argparse.ArgumentParser(description = 'create a normalized pixel flat from a list of raw slitless pixel flats')
+
+parser.add_argument('flatlist', type=str, help = 'list of flats')
+
+args = parser.parse_args()
+
+
 #for bad pixel 
+
+
+caldir = "/Users/olga/Dropbox/MODS/Archon25/CalStats/"
+#flatlist = "slitless_mods1b_dual_1x1_20261128.list"
 
 avgSize = 5       # Default size of the averaging region for bad columns
 modsDir = os.getenv('MODS_DBDIR','./')  # Default database directory
 
-caldir = "/Users/olga/Dropbox/MODS/Archon25/CalStats/"
-flatlist = "slitless_mods1b_dual_1x1_20261128.list"
-
-flats = np.genfromtxt(os.path.join(caldir,flatlist),dtype=str)
+flats = np.genfromtxt(os.path.join(caldir,args.flatlist),dtype=str)
 
 
 usegain = 0
