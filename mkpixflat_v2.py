@@ -476,6 +476,8 @@ parser.add_argument('flatlist', type=str, help = 'list of flats')
 
 args = parser.parse_args()
 
+flatlist = args.flatlist
+
 
 #for bad pixel 
 
@@ -486,7 +488,7 @@ caldir = "/Users/olga/Dropbox/MODS/Archon25/CalStats/Slitless/"
 avgSize = 5       # Default size of the averaging region for bad columns
 modsDir = os.getenv('MODS_DBDIR','./')  # Default database directory
 
-flats = np.genfromtxt(os.path.join(caldir,args.flatlist),dtype=str)
+flats = np.genfromtxt(os.path.join(caldir,flatlist),dtype=str)
 
 
 usegain = 0
