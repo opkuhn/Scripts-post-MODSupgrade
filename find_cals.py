@@ -22,14 +22,14 @@ import glob
 parser = argparse.ArgumentParser(description='Find MODS Calibrations')
 parser.add_argument('daysback', type=int, help = 'Go back <daysback> days')         
 parser.add_argument('instr', type=str, help = 'mods1b, mods1r, mods2b or mods2r')
-parser.add_argument('caltype', type=str, help = 'biasNK (N=3,4,8), slitless, imflatF (F=u,g,r,i,z), slit# (e.g. slit0.6, slit2.4), arcs')
+parser.add_argument('caltype', type=str, help = 'biasNK (N=3,4,8), slitless, imflatF (F=u,g,r,i,z), slit# (e.g. slit0.6, slit2.4), arcs, std')
 # optional, default to "dual"
 parser.add_argument('archive', type=str, help = 'archive path')         
 parser.add_argument('-m', '--mode', type=str, default="dual", help = 'mode: dual, red or blue')
 # optional, default to 1 x 1 unbinned
-parser.add_argument('--binx', type=int, default=1, help = 'ccdxbin')
-parser.add_argument('--biny', type=int, default=1, help = 'ccdybin')
-parser.add_argument('-e', '--enddate', type=str, default=datetime.strftime(datetime.now(),"%Y-%m-%d %H:%M:%S"), help = 'enddate')
+parser.add_argument('--binx', type=int, default=1, help = 'ccdxbin [int] 1 or 2')
+parser.add_argument('--biny', type=int, default=1, help = 'ccdybin [int] 1 or 2')
+parser.add_argument('-e', '--enddate', type=str, default=datetime.strftime(datetime.now(),"%Y-%m-%d %H:%M:%S"), help = 'enddate YYYY-MM-DD HH:MM:SS')
                         
 args = parser.parse_args()
 
@@ -69,6 +69,8 @@ print("Searching for %s %s %s calibrations from %s to %s" % (instr, mode, caltyp
 
 naxis = {8:4178,3:1576,4:2080}
 
+stdlist = []
+
 for j in range(len(utdate)):
      calist = []
 
@@ -101,6 +103,7 @@ for j in range(len(utdate)):
                print("%s %s %s %s %s" % (filename,maskname,maskpos,gratname,filtname))
                calist.append(fullfile)
 
+
          if caltype == "slitless" and ccdxbin == binx and ccdybin == biny:
             if str.lower(instrume) == instr and str.lower(dichname) == mode and maskname == "Imaging" and gratname.startswith("G") and str.upper(imagetyp) == "FLAT":
                print("%s %s %s %s %s" % (filename,maskname,maskpos,gratname,filtname))
@@ -122,6 +125,14 @@ for j in range(len(utdate)):
                print("%s %s %s %s %s %s" % (filename,maskname,maskpos,gratname,filtname,mask))
                calist.append(fullfile)
 
+# for standards, create a single list that spans the search period as well as a list per UT date.
+
+         if caltype == "std" and ccdxbin == binx and ccdybin == biny:
+            if str.lower(instrume) == instr and str.lower(dichname) == mode and maskname == "LS60x5" and gratname.startswith("G") and str.upper(imagetyp) == "STD":
+               print("%s %s %s %s %s" % (filename,maskname,maskpos,gratname,filtname))
+               calist.append(fullfile)
+               stdlist.append(fullfile)
+
      if len(calist) > 0:
          if caltype.startswith("imflat"):
             outfile = caltype[:len('imflat')] + "_" + instr + "_" + mode + "_" + filter + "_" + str(binx) + "x" + str(biny) + "_" + utdate[j] + ".list"
@@ -131,3 +142,7 @@ for j in range(len(utdate)):
             outfile = caltype + "_" + instr + "_" + mode + "_" + str(binx) + "x" + str(biny) + "_" + utdate[j] + ".list"
 
          np.savetxt(outfile,calist,fmt="%s")
+
+if len(stdlist) > 0:
+     outfile = caltype + "_" + instr + "_" + mode + "_" + str(binx) + "x" + str(biny) + "_" + utdate[0] + "_to_" + utdate[-1] + ".list"
+     np.savetxt(outfile,stdlist,fmt="%s")
