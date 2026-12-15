@@ -15,8 +15,7 @@ from astropy.io import fits
 from astropy import stats 
 from astropy.stats import sigma_clipped_stats
 from datetime import datetime
-import ccdproc
-import os
+import os, sys
 import argparse
 
 #get_ipython().run_line_magic('matplotlib', 'widget')
@@ -482,8 +481,10 @@ flatlist = args.flatlist
 #for bad pixel 
 
 
-caldir = "/Users/olga/Dropbox/MODS/Archon25/CalStats/Slitless/"
+#caldir = "/Users/olga/Dropbox/MODS/Archon25/CalStats/Slitless/"
 #flatlist = "slitless_mods1b_dual_1x1_20261128.list"
+
+caldir = "/home/okuhn/modsMonitor/CalStats/Slitless/"
 
 avgSize = 5       # Default size of the averaging region for bad columns
 modsDir = os.getenv('MODS_DBDIR','./')  # Default database directory
